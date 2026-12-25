@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import type { CreatureSDFParams } from '../sdf/creatureSdf';
 import { generateCreatureGeometry } from '../sdf/marchingCubes';
 import type { Vector3D } from '../xr/webxrTelemetry';
+import { StudioTelemetryBinder } from '../services/studioTelemetryBinder';
+import type { OrbitCameraKeyframe } from '../services/cinematicOrbit';
 import { StudioTelemetryBinder, type CreatureCoordinate } from '../services/studioTelemetryBinder';
 import type { CivilianAgent, PredatorAgent, CivilizationStructure } from '../simulation/predatorSwarm';
 
@@ -13,6 +15,7 @@ interface RaymarchingViewportProps {
   entropy: number;
   latencyMs: number;
   showMeshOverlay?: boolean;
+  cameraOrbit?: OrbitCameraKeyframe;
   isCrisis?: boolean;
   predatorActors?: PredatorAgent[];
   civilianAgents?: CivilianAgent[];
@@ -28,6 +31,7 @@ export const RaymarchingViewport: React.FC<RaymarchingViewportProps> = ({
   entropy,
   latencyMs,
   showMeshOverlay = true,
+  cameraOrbit,
   isCrisis = false,
   predatorActors = [],
   civilianAgents = [],
@@ -304,6 +308,15 @@ export const RaymarchingViewport: React.FC<RaymarchingViewportProps> = ({
       structGroup.add(sMesh);
     });
   }, [civilianAgents, structures, showMeshOverlay]);
+
+  // Update camera orbit angles when keyframe timeline scrubs or plays
+  useEffect(() => {
+    if (!cameraOrbit) return;
+    // Map camera orbit azimuth and elevation into mouse coordinates for GLSL raymarching
+    const normalizedMouseX = ((cameraOrbit.azimuth / (Math.PI * 2)) % 1.0 + 1.0) % 1.0;
+    const normalizedMouseY = Math.max(0.0, Math.min(1.0, (cameraOrbit.elevation + 1.5) / 3.0));
+    mouseRef.current = { x: normalizedMouseX, y: normalizedMouseY };
+  }, [cameraOrbit]);
 
   useEffect(() => {
     if (!materialRef.current) return;
